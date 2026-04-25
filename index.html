@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevSwitch — Job Switch Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070B14;
+  --bg2: #0D1220;
+  --bg3: #111827;
+  --card: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --primary: #4F46E5;
+  --primary-glow: rgba(79,70,229,0.3);
+  --cyan: #06B6D4;
+  --cyan-glow: rgba(6,182,212,0.2);
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --text: #F1F5F9;
+  --text2: #94A3B8;
+  --text3: #475569;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --bg: #F8FAFC;
+  --bg2: #F1F5F9;
+  --bg3: #E2E8F0;
+  --card: rgba(255,255,255,0.8);
+  --card-border: rgba(0,0,0,0.1);
+  --text: #0F172A;
+  --text2: #475569;
+  --text3: #94A3B8;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+/* ===== NAV ===== */
+#topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  height: 56px;
+  background: rgba(7,11,20,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--card-border);
+}
+.nav-brand {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #4F46E5, #06B6D4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.nav-tabs {
+  display: flex; gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--text2);
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: none;
+  white-space: nowrap;
+  transition: var(--transition);
+  letter-spacing: 0.5px;
+}
+.nav-tab:hover { color: var(--text); background: var(--card); }
+.nav-tab.active {
+  color: var(--primary);
+  background: var(--primary-glow);
+  border-color: rgba(79,70,229,0.4);
+}
+.nav-actions { display: flex; gap: 8px; align-items: center; }
+.btn-icon {
+  width: 34px; height: 34px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text2); font-size: 15px; transition: var(--transition);
+}
+.btn-icon:hover { color: var(--primary); border-color: var(--primary); }
+
+/* ===== MAIN ===== */
+main {
+  padding-top: 72px;
+  padding-bottom: 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.section { display: none; animation: fadeIn 0.3s ease; }
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  backdrop-filter: blur(8px);
+  transition: var(--transition);
+}
+.card:hover { border-color: rgba(79,70,229,0.3); }
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.card-title {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.card-glow {
+  box-shadow: 0 0 24px var(--primary-glow);
+}
+
+/* ===== GRID ===== */
+.grid { display: grid; gap: 16px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-auto { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+@media (max-width: 900px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+/* ===== SECTION TITLE ===== */
+.sec-title {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sec-title span { font-size: 20px; }
+
+/* ===== COUNTDOWN ===== */
+#countdown-hero {
+  background: linear-gradient(135deg, rgba(79,70,229,0.15), rgba(6,182,212,0.08));
+  border: 1px solid rgba(79,70,229,0.3);
+  border-radius: 16px;
+  padding: 32px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+#countdown-hero::before {
+  content: '';
+  position: absolute; top: -40px; right: -40px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(79,70,229,0.15), transparent 70%);
+  pointer-events: none;
+}
+.countdown-label {
+  font-size: 11px; color: var(--text2); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px;
+}
+.countdown-grid {
+  display: flex; justify-content: center; gap: 24px; margin: 16px 0;
+  flex-wrap: wrap;
+}
+.countdown-unit {
+  display: flex; flex-direction: column; align-items: center;
+}
+.countdown-num {
+  font-family: var(--sans);
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  background: linear-gradient(135deg, #fff, #94A3B8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.countdown-unit-label {
+  font-size: 10px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px;
+}
+.countdown-sep {
+  font-size: 40px; color: var(--text3); align-self: flex-start; padding-top: 8px;
+}
+
+/* ===== PROGRESS BAR ===== */
+.progress-wrap { margin: 16px 0; }
+.progress-label-row {
+  display: flex; justify-content: space-between;
+  font-size: 11px; color: var(--text2); margin-bottom: 6px;
+}
+.progress-bar {
+  height: 8px;
+  background: var(--bg3);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--primary), var(--cyan));
+  transition: width 1s ease;
+  position: relative;
+}
+.progress-fill::after {
+  content: '';
+  position: absolute; right: 0; top: -4px;
+  width: 16px; height: 16px;
+  background: var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+/* ===== PRESSURE METER ===== */
+.pressure-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pressure-green { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+.pressure-yellow { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.3); }
+.pressure-red { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); animation: pulse-red 1.5s infinite; }
+@keyframes pulse-red { 0%,100% { box-shadow: none; } 50% { box-shadow: 0 0 12px rgba(239,68,68,0.4); } }
+
+/* ===== STAT CARD ===== */
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stat-value {
+  font-family: var(--sans);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+}
+.stat-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.stat-sub { font-size: 11px; color: var(--text3); }
+.stat-icon { font-size: 22px; margin-bottom: 4px; }
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.badge-applied { background: rgba(79,70,229,0.2); color: #818CF8; }
+.badge-hr { background: rgba(245,158,11,0.2); color: var(--warning); }
+.badge-tech { background: rgba(6,182,212,0.2); color: var(--cyan); }
+.badge-design { background: rgba(168,85,247,0.2); color: #C084FC; }
+.badge-rejected { background: rgba(239,68,68,0.2); color: var(--danger); }
+.badge-offer { background: rgba(34,197,94,0.2); color: var(--success); }
+.badge-green { background: rgba(34,197,94,0.15); color: var(--success); }
+.badge-red { background: rgba(239,68,68,0.15); color: var(--danger); }
+.badge-yellow { background: rgba(245,158,11,0.15); color: var(--warning); }
+
+/* ===== TABLE ===== */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead tr { border-bottom: 1px solid var(--card-border); }
+th { padding: 10px 12px; text-align: left; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; font-weight: 500; white-space: nowrap; }
+td { padding: 12px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.tbl-company { font-weight: 600; color: var(--text); }
+.tbl-role { color: var(--text2); font-size: 12px; }
+
+/* ===== FORMS ===== */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+label { font-size: 11px; color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase; }
+input, select, textarea {
+  background: var(--bg3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  transition: var(--transition);
+  outline: none;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
+}
+select option { background: #1E2535; }
+textarea { resize: vertical; min-height: 80px; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: var(--transition);
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(79,70,229,0.35);
+}
+.btn-primary:hover { background: #6366F1; box-shadow: 0 4px 20px rgba(79,70,229,0.5); transform: translateY(-1px); }
+.btn-ghost {
+  background: var(--card);
+  color: var(--text2);
+  border: 1px solid var(--card-border);
+}
+.btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+.btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-sm { padding: 6px 12px; font-size: 11px; }
+.btn-success { background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+.btn-success:hover { background: rgba(34,197,94,0.25); }
+.btn-cyan { background: rgba(6,182,212,0.15); color: var(--cyan); border: 1px solid rgba(6,182,212,0.3); }
+.btn-cyan:hover { background: rgba(6,182,212,0.25); }
+
+/* ===== SKILL MATCH ===== */
+.skill-bar-wrap { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.skill-bar-track { flex: 1; height: 5px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+.skill-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), var(--cyan)); }
+
+/* ===== CHECKLIST ===== */
+.checklist { display: flex; flex-direction: column; gap: 8px; }
+.check-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.check-item:hover { border-color: rgba(79,70,229,0.3); }
+.check-item.done { opacity: 0.5; }
+.check-item.done .check-text { text-decoration: line-through; }
+.check-box {
+  width: 18px; height: 18px;
+  border: 2px solid var(--text3);
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: var(--transition);
+  font-size: 11px;
+}
+.check-item.done .check-box {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+.check-text { font-size: 13px; color: var(--text); }
+.check-sub { font-size: 11px; color: var(--text3); margin-left: auto; }
+
+/* ===== PREP PROGRESS ===== */
+.prep-category { margin-bottom: 20px; }
+.prep-cat-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.prep-cat-title { font-family: var(--sans); font-size: 14px; font-weight: 700; }
+.prep-cat-pct { font-size: 12px; color: var(--cyan); font-weight: 600; }
+
+/* ===== INSIGHT BOX ===== */
+.insight-box {
+  background: linear-gradient(135deg, rgba(79,70,229,0.1), rgba(6,182,212,0.05));
+  border: 1px solid rgba(79,70,229,0.2);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.insight-box strong { color: var(--cyan); }
+
+/* ===== CRM ===== */
+.crm-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: var(--transition);
+}
+.crm-card:hover { border-color: rgba(79,70,229,0.3); box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+.crm-name { font-family: var(--sans); font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.crm-company { font-size: 12px; color: var(--text2); margin-bottom: 12px; }
+.crm-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ===== INTERVIEW UPCOMING ===== */
+.interview-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.interview-date-block {
+  background: var(--primary-glow);
+  border: 1px solid rgba(79,70,229,0.4);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  text-align: center;
+  min-width: 56px;
+  flex-shrink: 0;
+}
+.interview-day { font-family: var(--sans); font-size: 22px; font-weight: 800; color: var(--primary); line-height: 1; }
+.interview-mon { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.interview-info { flex: 1; }
+.interview-company { font-family: var(--sans); font-size: 15px; font-weight: 700; }
+.interview-round { font-size: 12px; color: var(--text2); margin: 4px 0 8px; }
+.interview-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===== Q&A ACCORDION ===== */
+.qa-item {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 8px;
+  transition: var(--transition);
+}
+.qa-item.open { border-color: rgba(79,70,229,0.3); }
+.qa-q {
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 12px;
+}
+.qa-q:hover { color: var(--primary); }
+.qa-arrow { flex-shrink: 0; transition: transform 0.2s; font-size: 11px; color: var(--text3); }
+.qa-item.open .qa-arrow { transform: rotate(180deg); color: var(--primary); }
+.qa-a {
+  display: none;
+  padding: 14px 16px;
+  background: rgba(79,70,229,0.05);
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.8;
+  border-top: 1px solid var(--card-border);
+}
+.qa-item.open .qa-a { display: block; }
+
+/* ===== ANALYTICS CHART ===== */
+.mini-chart { height: 80px; display: flex; align-items: flex-end; gap: 4px; }
+.bar-item {
+  flex: 1;
+  background: linear-gradient(180deg, var(--primary), rgba(79,70,229,0.3));
+  border-radius: 3px 3px 0 0;
+  min-height: 4px;
+  transition: var(--transition);
+  cursor: pointer;
+  position: relative;
+}
+.bar-item:hover { background: linear-gradient(180deg, var(--cyan), rgba(6,182,212,0.3)); }
+.bar-item:hover::after {
+  content: attr(data-val);
+  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+  font-size: 10px; color: var(--text); background: var(--bg2); padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+}
+.chart-labels { display: flex; gap: 4px; margin-top: 4px; }
+.chart-label { flex: 1; text-align: center; font-size: 9px; color: var(--text3); }
+
+/* ===== DAILY ACTION ===== */
+.action-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  transition: var(--transition);
+}
+.action-item:hover { border-color: rgba(79,70,229,0.3); }
+.action-icon { font-size: 20px; flex-shrink: 0; }
+.action-text { flex: 1; }
+.action-title { font-size: 13px; font-weight: 600; }
+.action-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.action-cta { font-size: 11px; color: var(--primary); cursor: pointer; flex-shrink: 0; }
+
+/* ===== STREAK ===== */
+.streak-grid { display: flex; gap: 4px; flex-wrap: wrap; }
+.streak-day {
+  width: 28px; height: 28px;
+  border-radius: 4px;
+  background: var(--bg3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+  color: var(--text3);
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1px solid transparent;
+}
+.streak-day.done { background: rgba(34,197,94,0.2); color: var(--success); border-color: rgba(34,197,94,0.3); }
+.streak-day.today { border-color: var(--primary); }
+.streak-day:hover { border-color: var(--primary); }
+
+/* ===== SYSTEM DESIGN TOPICS ===== */
+.topic-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: var(--transition);
+}
+.topic-card:hover { border-color: rgba(79,70,229,0.3); }
+.topic-name { font-size: 13px; font-weight: 600; }
+.topic-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.topic-status-sel {
+  background: var(--bg3);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: var(--text);
+  font-family: var(--mono);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 28px;
+  width: 100%; max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: scale(0.96);
+  transition: transform 0.2s;
+}
+.modal-overlay.open .modal { transform: scale(1); }
+.modal-title {
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* ===== CONFETTI ===== */
+#confetti-canvas {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+}
+
+/* ===== NOTIFICATION ===== */
+#notification {
+  position: fixed; bottom: 20px; right: 20px; z-index: 300;
+  background: var(--bg2);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  font-size: 13px;
+  max-width: 300px;
+  transform: translateX(120%);
+  transition: transform 0.3s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+#notification.show { transform: translateX(0); }
+#notification.notif-success { border-color: rgba(34,197,94,0.4); }
+#notification.notif-danger { border-color: rgba(239,68,68,0.4); }
+
+/* ===== PRESSURE GAUGE ===== */
+.gauge-wrap { display: flex; justify-content: center; margin: 16px 0; }
+.gauge-svg text { font-family: var(--mono); }
+
+/* ===== SKILL TAGS ===== */
+.skill-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-tag {
+  padding: 4px 10px;
+  background: rgba(79,70,229,0.15);
+  border: 1px solid rgba(79,70,229,0.3);
+  border-radius: 99px;
+  font-size: 11px;
+  color: #818CF8;
+}
+.skill-tag.cyan {
+  background: rgba(6,182,212,0.15);
+  border-color: rgba(6,182,212,0.3);
+  color: var(--cyan);
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text3);
+}
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty-state p { font-size: 13px; }
+
+/* ===== TABS (inner) ===== */
+.inner-tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; flex-wrap: wrap; }
+.inner-tab {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--text2);
+  font-family: var(--mono);
+  transition: var(--transition);
+}
+.inner-tab:hover { color: var(--text); }
+.inner-tab.active { background: var(--primary-glow); color: var(--primary); border-color: rgba(79,70,229,0.4); }
+
+/* ===== TAGS INPUT ===== */
+.tags-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 600px) {
+  .countdown-num { font-size: 36px; }
+  .countdown-grid { gap: 16px; }
+  #topnav { padding: 0 12px; }
+  main { padding-left: 12px; padding-right: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav id="topnav">
+  <div class="nav-brand">⚡ DevSwitch</div>
+  <div class="nav-tabs" id="navTabs">
+    <button class="nav-tab active" data-section="s-home">🏠 Home</button>
+    <button class="nav-tab" data-section="s-jobs">💼 Jobs</button>
+    <button class="nav-tab" data-section="s-crm">📞 CRM</button>
+    <button class="nav-tab" data-section="s-interviews">🎯 Interviews</button>
+    <button class="nav-tab" data-section="s-prep">📚 Prep</button>
+    <button class="nav-tab" data-section="s-sysdesign">🏗️ Sys Design</button>
+    <button class="nav-tab" data-section="s-analytics">📊 Analytics</button>
+    <button class="nav-tab" data-section="s-daily">⚡ Daily</button>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-icon" id="themeToggle" title="Toggle Theme">🌙</button>
+    <button class="btn-icon" id="exportBtn" title="Export Data">⬆️</button>
+    <button class="btn-icon" id="importBtn" title="Import Data">⬇️</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+</nav>
+
+<main>
+<!-- ===== HOME SECTION ===== -->
+<div id="s-home" class="section active">
+  <div class="sec-title"><span>🏠</span> Notice Period Dashboard</div>
+
+  <!-- Countdown Hero -->
+  <div id="countdown-hero" class="card-glow" style="margin-bottom:20px">
+    <div class="countdown-label">⏳ Time remaining in notice period</div>
+    <div class="countdown-grid">
+      <div class="countdown-unit"><div class="countdown-num" id="cd-days">--</div><div class="countdown-unit-label">Days</div></div>
+      <div class="countdown-sep">:</div>
+      <div class="countdown-unit"><div class="countdown-num" id="cd-hours">--</div><div class="countdown-unit-label">Hours</div></div>
+      <div class="countdown-sep">:</div>
+      <div class="countdown-unit"><div class="countdown-num" id="cd-mins">--</div><div class="countdown-unit-label">Mins</div></div>
+      <div class="countdown-sep">:</div>
+      <div class="countdown-unit"><div class="countdown-num" id="cd-secs">--</div><div class="countdown-unit-label">Secs</div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label-row">
+        <span>Resignation: 22 Apr 2026</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="progress-label-row" style="margin-top:4px">
+        <span id="days-elapsed">0 days elapsed</span>
+        <span>Last day: 20 Jul 2026</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+      <div class="pressure-indicator" id="pressure-badge">🟢 Safe Zone</div>
+      <div id="insight-main" style="font-size:12px;color:var(--text2)"></div>
+    </div>
+  </div>
+
+  <!-- Stat Row -->
+  <div class="grid grid-4" style="margin-bottom:20px">
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-value" id="stat-apps">0</div>
+      <div class="stat-label">Applications</div>
+      <div class="stat-sub" id="stat-apps-sub">Target: 60 total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-value" id="stat-interviews">0</div>
+      <div class="stat-label">Interviews</div>
+      <div class="stat-sub" id="stat-int-rate">Conversion: 0%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏆</div>
+      <div class="stat-value" id="stat-offers">0</div>
+      <div class="stat-label">Offers</div>
+      <div class="stat-sub">Target: 1+ offer</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🔥</div>
+      <div class="stat-value" id="stat-streak">0</div>
+      <div class="stat-label">Day Streak</div>
+      <div class="stat-sub">Keep going!</div>
+    </div>
+  </div>
+
+  <!-- Smart Insights -->
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">💡 Smart Insights</div></div>
+      <div id="insights-container">
+        <div class="insight-box">Loading insights...</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">⚡ Next Interview</div></div>
+      <div id="next-interview-home">
+        <div class="empty-state"><div class="empty-icon">📅</div><p>No interviews scheduled</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Target Companies -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🎯 Target Companies</div>
+      <div class="skill-tags">
+        <span class="skill-tag">Fintech</span>
+        <span class="skill-tag cyan">6+ LPA</span>
+      </div>
+    </div>
+    <div class="skill-tags" style="gap:8px">
+      <span class="skill-tag" style="font-size:12px;padding:6px 14px">Razorpay</span>
+      <span class="skill-tag" style="font-size:12px;padding:6px 14px">PhonePe</span>
+      <span class="skill-tag" style="font-size:12px;padding:6px 14px">Juspay</span>
+      <span class="skill-tag" style="font-size:12px;padding:6px 14px">Groww</span>
+      <span class="skill-tag cyan" style="font-size:12px;padding:6px 14px">CRED</span>
+      <span class="skill-tag cyan" style="font-size:12px;padding:6px 14px">Slice</span>
+      <span class="skill-tag" style="font-size:12px;padding:6px 14px">Paytm</span>
+      <span class="skill-tag" style="font-size:12px;padding:6px 14px">+ More</span>
+    </div>
+    <div style="margin-top:12px;font-size:11px;color:var(--text3)">
+      🔧 Stack: Java · Spring Boot · Kafka · Redis · Kubernetes · Docker · AWS · Microservices
+    </div>
+  </div>
+</div>
+
+<!-- ===== JOBS SECTION ===== -->
+<div id="s-jobs" class="section">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div class="sec-title" style="margin-bottom:0"><span>💼</span> Job Application Tracker</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="filter-status" style="width:auto" onchange="renderJobs()">
+        <option value="">All Status</option>
+        <option value="Applied">Applied</option>
+        <option value="HR Round">HR Round</option>
+        <option value="Technical Round">Technical Round</option>
+        <option value="System Design Round">System Design Round</option>
+        <option value="Rejected">Rejected</option>
+        <option value="Offer Received">Offer Received</option>
+      </select>
+      <input type="text" id="filter-search" placeholder="Search company..." style="width:180px" oninput="renderJobs()">
+      <button class="btn btn-primary" onclick="openJobModal()">+ Add Job</button>
+    </div>
+  </div>
+
+  <!-- Analytics row -->
+  <div class="grid grid-4" style="margin-bottom:20px" id="job-stats-row">
+    <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-value" id="j-total">0</div><div class="stat-label">Total Applied</div></div>
+    <div class="stat-card"><div class="stat-icon">🎤</div><div class="stat-value" id="j-interview">0</div><div class="stat-label">In Interview</div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" id="j-offers">0</div><div class="stat-label">Offers</div></div>
+    <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-value" id="j-rejected">0</div><div class="stat-label">Rejected</div></div>
+  </div>
+
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Company</th>
+            <th>Role</th>
+            <th>Tech Match</th>
+            <th>Status</th>
+            <th>Applied</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="jobs-tbody">
+          <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💼</div><p>No applications yet. Add your first one!</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Suggestion -->
+  <div class="insight-box" style="margin-top:16px" id="job-suggestion">
+    💡 <strong>Tip:</strong> Apply to companies using Kafka + Microservices for highest tech match score. Target 5 applications per day.
+  </div>
+</div>
+
+<!-- ===== CRM SECTION ===== -->
+<div id="s-crm" class="section">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div class="sec-title" style="margin-bottom:0"><span>📞</span> HR Recruiter CRM</div>
+    <button class="btn btn-primary" onclick="openCrmModal()">+ Add Recruiter</button>
+  </div>
+
+  <div class="grid grid-auto" id="crm-grid">
+    <div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">👤</div>
+      <p>No recruiters added yet. Start building your network!</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== INTERVIEWS SECTION ===== -->
+<div id="s-interviews" class="section">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div class="sec-title" style="margin-bottom:0"><span>🎯</span> Interview Tracker</div>
+    <button class="btn btn-primary" onclick="openInterviewModal()">+ Schedule Interview</button>
+  </div>
+
+  <div id="upcoming-alert" style="display:none;margin-bottom:16px">
+    <div class="insight-box" style="border-left-color:var(--warning);background:rgba(245,158,11,0.08)">
+      🔔 <strong>Interview in 24 hours!</strong> Check your notes and prepare well.
+    </div>
+  </div>
+
+  <div class="inner-tabs">
+    <button class="inner-tab active" data-itab="upcoming">Upcoming</button>
+    <button class="inner-tab" data-itab="past">Past</button>
+    <button class="inner-tab" data-itab="perf">Performance</button>
+  </div>
+
+  <div id="itab-upcoming" class="itab-content">
+    <div id="interviews-upcoming-list">
+      <div class="empty-state"><div class="empty-icon">📅</div><p>No upcoming interviews</p></div>
+    </div>
+  </div>
+  <div id="itab-past" class="itab-content" style="display:none">
+    <div id="interviews-past-list">
+      <div class="empty-state"><div class="empty-icon">📋</div><p>No past interviews</p></div>
+    </div>
+  </div>
+  <div id="itab-perf" class="itab-content" style="display:none">
+    <div class="grid grid-3">
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" id="p-pass">0</div><div class="stat-label">Rounds Passed</div></div>
+      <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-value" id="p-fail">0</div><div class="stat-label">Rounds Failed</div></div>
+      <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-value" id="p-rate">0%</div><div class="stat-label">Pass Rate</div></div>
+    </div>
+    <div class="insight-box" id="weak-area-insight" style="margin-top:16px">
+      Complete more interviews to get weak area analysis.
+    </div>
+  </div>
+</div>
+
+<!-- ===== PREP SECTION ===== -->
+<div id="s-prep" class="section">
+  <div class="sec-title"><span>📚</span> Preparation Tracker</div>
+
+  <div class="grid grid-2">
+    <div class="card" style="grid-column:1/-1">
+      <div class="card-header">
+        <div class="card-title">🔥 Daily Streak</div>
+        <div>
+          <span id="streak-count" style="font-size:20px;font-weight:700;color:var(--warning)">0</span>
+          <span style="font-size:11px;color:var(--text3)"> day streak 🔥</span>
+        </div>
+      </div>
+      <div class="streak-grid" id="streak-grid"></div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn btn-success btn-sm" onclick="markStreakToday()">✅ Mark Today Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px" id="prep-sections"></div>
+
+</div>
+
+<!-- ===== SYSTEM DESIGN SECTION ===== -->
+<div id="s-sysdesign" class="section">
+  <div class="sec-title"><span>🏗️</span> System Design Practice</div>
+
+  <div class="insight-box" style="margin-bottom:20px">
+    Your resume includes <strong>Kafka</strong>, <strong>Microservices</strong>, and <strong>high-scale banking systems</strong>. Focus on event-driven architecture and distributed systems topics.
+  </div>
+
+  <div class="inner-tabs">
+    <button class="inner-tab active" data-sdtab="topics">Topics</button>
+    <button class="inner-tab" data-sdtab="questions">Practice Questions</button>
+    <button class="inner-tab" data-sdtab="patterns">Key Patterns</button>
+  </div>
+
+  <div id="sdtab-topics">
+    <div id="sd-topics-list"></div>
+  </div>
+  <div id="sdtab-questions" style="display:none">
+    <div id="sd-questions-list"></div>
+  </div>
+  <div id="sdtab-patterns" style="display:none">
+    <div id="sd-patterns-list"></div>
+  </div>
+
+</div>
+
+<!-- ===== ANALYTICS SECTION ===== -->
+<div id="s-analytics" class="section">
+  <div class="sec-title"><span>📊</span> Analytics Dashboard</div>
+
+  <div class="grid grid-4" style="margin-bottom:20px">
+    <div class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-value" id="an-apps">0</div>
+      <div class="stat-label">Total Applications</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎤</div>
+      <div class="stat-value" id="an-ints">0</div>
+      <div class="stat-label">Interviews</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🏆</div>
+      <div class="stat-value" id="an-offers">0</div>
+      <div class="stat-label">Offers</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📉</div>
+      <div class="stat-value" id="an-rej-rate">0%</div>
+      <div class="stat-label">Rejection Rate</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">📈 Applications by Status</div></div>
+      <div id="status-chart-wrap"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏢 Top Companies Applied</div></div>
+      <div id="companies-chart-wrap"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><div class="card-title">📊 Skill Match Analysis</div></div>
+    <div id="skill-match-chart"></div>
+  </div>
+</div>
+
+<!-- ===== DAILY SECTION ===== -->
+<div id="s-daily" class="section">
+  <div class="sec-title"><span>⚡</span> Daily Action Engine</div>
+
+  <div class="grid grid-2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div class="card-title">📅 Today — <span id="today-date"></span></div>
+          <span id="today-pressure" class="pressure-indicator pressure-green">🟢</span>
+        </div>
+        <div id="daily-actions-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">💡 Interview Prep Hub</div></div>
+        <div class="inner-tabs" style="margin-bottom:12px">
+          <button class="inner-tab active" data-qtab="java">Java/Spring</button>
+          <button class="inner-tab" data-qtab="sd">System Design</button>
+          <button class="inner-tab" data-qtab="hr">HR Round</button>
+          <button class="inner-tab" data-qtab="salary">💰 Salary</button>
+        </div>
+        <div id="qa-container"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header"><div class="card-title">🎯 60-Day Goal Tracker</div></div>
+        <div style="margin-bottom:12px">
+          <div class="progress-label-row">
+            <span>Target: Offer within 60 days</span>
+            <span id="goal-pct">0%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="goal-fill" style="width:0%"></div></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:6px" id="goal-sub">Day 0 of 60</div>
+        </div>
+        <div id="goal-insights"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💰 Salary Strategy</div>
+        </div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.8">
+          <div class="insight-box">
+            Current CTC: <strong>2.94 LPA</strong> → Target: <strong>6+ LPA</strong> (104% hike)
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <div class="action-item" style="padding:10px 12px">
+              <div class="action-icon">💡</div>
+              <div class="action-text">
+                <div class="action-title">Don't reveal current CTC first</div>
+                <div class="action-desc">Let them give a range first. Anchor high.</div>
+              </div>
+            </div>
+            <div class="action-item" style="padding:10px 12px">
+              <div class="action-icon">📊</div>
+              <div class="action-text">
+                <div class="action-title">Use market data: ₹6–10 LPA for 3YoE</div>
+                <div class="action-desc">Backend engineer, fintech domain premium.</div>
+              </div>
+            </div>
+            <div class="action-item" style="padding:10px 12px">
+              <div class="action-icon">🎯</div>
+              <div class="action-text">
+                <div class="action-title">Counter with 20–30% above their offer</div>
+                <div class="action-desc">They expect negotiation. Always counter.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
+
+<!-- ===== MODALS ===== -->
+<!-- Job Modal -->
+<div class="modal-overlay" id="job-modal">
+  <div class="modal">
+    <div class="modal-title" id="job-modal-title">➕ Add Job Application</div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1">
+        <label>Company Name *</label>
+        <input type="text" id="j-company" placeholder="e.g. Razorpay">
+      </div>
+      <div class="form-group">
+        <label>Role *</label>
+        <input type="text" id="j-role" placeholder="e.g. Backend Engineer">
+      </div>
+      <div class="form-group">
+        <label>Application Link</label>
+        <input type="url" id="j-link" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="j-status">
+          <option>Applied</option>
+          <option>HR Round</option>
+          <option>Technical Round</option>
+          <option>System Design Round</option>
+          <option>Rejected</option>
+          <option>Offer Received</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Applied Date</label>
+        <input type="date" id="j-date">
+      </div>
+      <div class="form-group" style="grid-column:1/-1">
+        <label>Notes</label>
+        <textarea id="j-notes" placeholder="Any notes, contacts, etc."></textarea>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label style="display:block;margin-bottom:8px">Tech Match (auto-calculated from keywords)</label>
+      <div id="tech-match-preview" class="insight-box">Enter company/role to calculate tech match.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('job-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveJob()">Save Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- CRM Modal -->
+<div class="modal-overlay" id="crm-modal">
+  <div class="modal">
+    <div class="modal-title">👤 Add Recruiter</div>
+    <div class="form-grid">
+      <div class="form-group"><label>HR Name *</label><input type="text" id="crm-name" placeholder="Full name"></div>
+      <div class="form-group"><label>Company *</label><input type="text" id="crm-company" placeholder="Company name"></div>
+      <div class="form-group"><label>Phone</label><input type="tel" id="crm-phone" placeholder="+91 XXXXX XXXXX"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="crm-email" placeholder="hr@company.com"></div>
+      <div class="form-group"><label>Source</label>
+        <select id="crm-source">
+          <option>LinkedIn</option><option>Naukri</option><option>Referral</option><option>Direct</option><option>AngelList</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Follow-up Date</label><input type="date" id="crm-followup"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>Notes</label><textarea id="crm-notes" placeholder="About the role, discussion, etc."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('crm-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCrm()">Save Recruiter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Interview Modal -->
+<div class="modal-overlay" id="interview-modal">
+  <div class="modal">
+    <div class="modal-title" id="int-modal-title">📅 Schedule Interview</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Company *</label><input type="text" id="int-company" placeholder="Company name"></div>
+      <div class="form-group">
+        <label>Round Type</label>
+        <select id="int-round">
+          <option>DSA Round</option><option>Java Core</option><option>Spring Boot</option><option>System Design</option><option>HR Round</option><option>Managerial</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Date</label><input type="date" id="int-date"></div>
+      <div class="form-group"><label>Time</label><input type="time" id="int-time"></div>
+      <div class="form-group"><label>Platform</label><input type="text" id="int-platform" placeholder="e.g. Zoom, HackerRank"></div>
+      <div class="form-group">
+        <label>Result</label>
+        <select id="int-result">
+          <option value="">Pending</option><option value="pass">✅ Passed</option><option value="fail">❌ Failed</option>
+        </select>
+      </div>
+      <div class="form-group" style="grid-column:1/-1"><label>Notes</label><textarea id="int-notes" placeholder="Topics to prepare, questions asked, etc."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('interview-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveInterview()">Save Interview</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confetti Canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Notification -->
+<div id="notification">✅ Saved!</div>
+
+<script>
+// ==================== DATA STORE ====================
+const SKILLS = ['java','spring boot','microservices','kafka','redis','kubernetes','docker','aws','spring','backend','rest api','jpa','hibernate'];
+let data = {
+  jobs: [], crm: [], interviews: [],
+  prep: {
+    dsa: [], javaCore: [], springBoot: [], microservices: [], systemDesign: []
+  },
+  sd: {}, streak: [],
+  editId: null
+};
+
+function save() {
+  localStorage.setItem('devswitch', JSON.stringify(data));
+}
+function load() {
+  const d = localStorage.getItem('devswitch');
+  if (d) {
+    const parsed = JSON.parse(d);
+    data = { ...data, ...parsed };
+  }
+}
+
+// ==================== NAVIGATION ====================
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.section).classList.add('active');
+    refreshSection(tab.dataset.section);
+  });
+});
+function refreshSection(id) {
+  if (id === 's-home') { updateCountdown(); renderStats(); renderInsights(); renderNextInterview(); }
+  if (id === 's-jobs') { renderJobs(); updateJobStats(); }
+  if (id === 's-crm') { renderCrm(); }
+  if (id === 's-interviews') { renderInterviews(); }
+  if (id === 's-prep') { renderPrep(); renderStreak(); }
+  if (id === 's-sysdesign') { renderSysDesign(); }
+  if (id === 's-analytics') { renderAnalytics(); }
+  if (id === 's-daily') { renderDaily(); renderQA('java'); renderGoalTracker(); }
+}
+
+// Inner tabs
+document.querySelectorAll('[data-itab]').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('[data-itab]').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelectorAll('.itab-content').forEach(c => c.style.display='none');
+    document.getElementById('itab-'+t.dataset.itab).style.display='block';
+    if(t.dataset.itab==='perf') renderInterviewPerf();
+  });
+});
+document.querySelectorAll('[data-sdtab]').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('[data-sdtab]').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    ['topics','questions','patterns'].forEach(id => document.getElementById('sdtab-'+id).style.display = 'none');
+    document.getElementById('sdtab-'+t.dataset.sdtab).style.display = 'block';
+  });
+});
+document.querySelectorAll('[data-qtab]').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('[data-qtab]').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    renderQA(t.dataset.qtab);
+  });
+});
+
+// ==================== COUNTDOWN ====================
+const RESIGN_DATE = new Date('2026-04-22T00:00:00');
+const LAST_DAY = new Date('2026-07-20T23:59:59');
+const TOTAL_DAYS = Math.round((LAST_DAY - RESIGN_DATE) / 86400000);
+
+function updateCountdown() {
+  const now = new Date();
+  const diff = LAST_DAY - now;
+  if (diff <= 0) {
+    document.getElementById('cd-days').textContent = '00';
+    document.getElementById('cd-hours').textContent = '00';
+    document.getElementById('cd-mins').textContent = '00';
+    document.getElementById('cd-secs').textContent = '00';
+    return;
+  }
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  const secs = Math.floor((diff % 60000) / 1000);
+  document.getElementById('cd-days').textContent = String(days).padStart(2,'0');
+  document.getElementById('cd-hours').textContent = String(hours).padStart(2,'0');
+  document.getElementById('cd-mins').textContent = String(mins).padStart(2,'0');
+  document.getElementById('cd-secs').textContent = String(secs).padStart(2,'0');
+
+  const elapsed = now - RESIGN_DATE;
+  const elapsedDays = Math.max(0, Math.floor(elapsed / 86400000));
+  const pct = Math.min(100, Math.round((elapsedDays / TOTAL_DAYS) * 100));
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('days-elapsed').textContent = elapsedDays + ' days elapsed';
+
+  const badge = document.getElementById('pressure-badge');
+  if (days > 45) { badge.className = 'pressure-indicator pressure-green'; badge.textContent = '🟢 Safe Zone'; }
+  else if (days > 20) { badge.className = 'pressure-indicator pressure-yellow'; badge.textContent = '🟡 Moderate Pressure'; }
+  else { badge.className = 'pressure-indicator pressure-red'; badge.textContent = '🔴 URGENT — Act Now!'; }
+
+  const appsPerDay = elapsedDays > 0 ? (data.jobs.length / elapsedDays).toFixed(1) : 0;
+  const needed = elapsedDays > 0 ? Math.max(0, Math.ceil((60 - data.jobs.length) / Math.max(1, days))).toFixed(0) : 5;
+  document.getElementById('insight-main').textContent = `Apply ${needed}/day to reach 60 apps goal`;
+
+  // Update today pressure
+  const tp = document.getElementById('today-pressure');
+  if (tp) {
+    if (days > 45) { tp.className = 'pressure-indicator pressure-green'; tp.textContent = '🟢 Safe'; }
+    else if (days > 20) { tp.className = 'pressure-indicator pressure-yellow'; tp.textContent = '🟡 Moderate'; }
+    else { tp.className = 'pressure-indicator pressure-red'; tp.textContent = '🔴 Urgent'; }
+  }
+}
+setInterval(updateCountdown, 1000);
+
+// ==================== STATS ====================
+function renderStats() {
+  const interviews = data.jobs.filter(j => ['HR Round','Technical Round','System Design Round'].includes(j.status)).length;
+  const offers = data.jobs.filter(j => j.status === 'Offer Received').length;
+  const intRate = data.jobs.length ? Math.round((interviews/data.jobs.length)*100) : 0;
+  document.getElementById('stat-apps').textContent = data.jobs.length;
+  document.getElementById('stat-interviews').textContent = interviews;
+  document.getElementById('stat-offers').textContent = offers;
+  document.getElementById('stat-apps-sub').textContent = `Target: 60 | Done: ${data.jobs.length}`;
+  document.getElementById('stat-int-rate').textContent = `Conversion: ${intRate}%`;
+
+  const streak = calcStreak();
+  document.getElementById('stat-streak').textContent = streak;
+}
+
+// ==================== INSIGHTS ====================
+function renderInsights() {
+  const container = document.getElementById('insights-container');
+  const days = Math.floor((LAST_DAY - new Date()) / 86400000);
+  const elapsedDays = Math.max(1, Math.floor((new Date() - RESIGN_DATE) / 86400000));
+  const appsPerDay = (data.jobs.length / elapsedDays).toFixed(1);
+  const needed = Math.max(0, Math.ceil((60 - data.jobs.length) / Math.max(1, days)));
+  const offers = data.jobs.filter(j => j.status === 'Offer Received').length;
+  const rejected = data.jobs.filter(j => j.status === 'Rejected').length;
+
+  let html = `<div class="insight-box">You have <strong>${days} days left</strong>. Target <strong>${needed} applications/day</strong> to hit 60 total.</div>`;
+  if (appsPerDay >= needed) {
+    html += `<div class="insight-box" style="border-left-color:var(--success)">🎉 Great pace! At <strong>${appsPerDay}/day</strong>, you're on track to reach your goal.</div>`;
+  } else {
+    html += `<div class="insight-box" style="border-left-color:var(--warning)">⚠️ Current pace: <strong>${appsPerDay}/day</strong>. Need to accelerate to hit target.</div>`;
+  }
+  if (rejected > data.jobs.length * 0.5 && data.jobs.length > 5) {
+    html += `<div class="insight-box" style="border-left-color:var(--danger)">🔍 High rejection rate detected. Review your resume keyword alignment and apply to better tech matches.</div>`;
+  }
+  if (offers > 0) {
+    html += `<div class="insight-box" style="border-left-color:var(--success)">🏆 You have <strong>${offers} offer(s)</strong>! Review salary expectations before accepting.</div>`;
+  }
+  container.innerHTML = html;
+}
+
+// ==================== JOB TRACKER ====================
+function calcTechMatch(company, role, notes) {
+  const text = ((company||'') + ' ' + (role||'') + ' ' + (notes||'')).toLowerCase();
+  const matched = SKILLS.filter(s => text.includes(s));
+  // Backend / fintech companies get base score boost
+  const fintechBoost = ['razorpay','phonepe','paytm','groww','cred','slice','juspay'].some(c => text.includes(c)) ? 15 : 0;
+  return Math.min(100, Math.round((matched.length / SKILLS.length) * 85) + fintechBoost + 20);
+}
+
+function openJobModal(id) {
+  document.getElementById('j-company').value = '';
+  document.getElementById('j-role').value = '';
+  document.getElementById('j-link').value = '';
+  document.getElementById('j-status').value = 'Applied';
+  document.getElementById('j-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('j-notes').value = '';
+  document.getElementById('job-modal-title').textContent = '➕ Add Job Application';
+  data.editId = null;
+
+  if (id !== undefined) {
+    const job = data.jobs[id];
+    document.getElementById('j-company').value = job.company;
+    document.getElementById('j-role').value = job.role;
+    document.getElementById('j-link').value = job.link || '';
+    document.getElementById('j-status').value = job.status;
+    document.getElementById('j-date').value = job.date || '';
+    document.getElementById('j-notes').value = job.notes || '';
+    document.getElementById('job-modal-title').textContent = '✏️ Edit Job Application';
+    data.editId = id;
+  }
+  updateTechMatchPreview();
+  openModal('job-modal');
+}
+
+function updateTechMatchPreview() {
+  const c = document.getElementById('j-company').value;
+  const r = document.getElementById('j-role').value;
+  const n = document.getElementById('j-notes').value;
+  const score = calcTechMatch(c, r, n);
+  const color = score >= 70 ? 'var(--success)' : score >= 40 ? 'var(--warning)' : 'var(--danger)';
+  document.getElementById('tech-match-preview').innerHTML = `Tech Match Score: <strong style="color:${color}">${score}%</strong> — Based on Java, Spring Boot, Kafka, Microservices keywords.`;
+}
+document.addEventListener('input', e => {
+  if (['j-company','j-role','j-notes'].includes(e.target.id)) updateTechMatchPreview();
+});
+
+function saveJob() {
+  const company = document.getElementById('j-company').value.trim();
+  const role = document.getElementById('j-role').value.trim();
+  if (!company) { showNotif('Company name is required!', 'danger'); return; }
+  const job = {
+    company,
+    role: role || 'Backend Engineer',
+    link: document.getElementById('j-link').value.trim(),
+    status: document.getElementById('j-status').value,
+    date: document.getElementById('j-date').value,
+    notes: document.getElementById('j-notes').value.trim(),
+    techMatch: calcTechMatch(company, role, document.getElementById('j-notes').value),
+    addedAt: data.editId !== null ? data.jobs[data.editId].addedAt : Date.now()
+  };
+
+  if (data.editId !== null) {
+    data.jobs[data.editId] = job;
+  } else {
+    data.jobs.push(job);
+  }
+
+  if (job.status === 'Offer Received') triggerConfetti();
+  save();
+  closeModal('job-modal');
+  renderJobs();
+  updateJobStats();
+  renderStats();
+  renderInsights();
+  showNotif(`✅ ${company} saved!`);
+}
+
+function deleteJob(idx) {
+  if (!confirm('Delete this application?')) return;
+  data.jobs.splice(idx, 1);
+  save(); renderJobs(); updateJobStats(); renderStats();
+  showNotif('Deleted!', 'danger');
+}
+
+function renderJobs() {
+  const filterStatus = document.getElementById('filter-status')?.value || '';
+  const filterSearch = (document.getElementById('filter-search')?.value || '').toLowerCase();
+  let jobs = data.jobs.filter((j, i) => {
+    if (filterStatus && j.status !== filterStatus) return false;
+    if (filterSearch && !j.company.toLowerCase().includes(filterSearch) && !j.role.toLowerCase().includes(filterSearch)) return false;
+    return true;
+  });
+
+  const statusMap = { Applied:'badge-applied', 'HR Round':'badge-hr', 'Technical Round':'badge-tech', 'System Design Round':'badge-design', Rejected:'badge-rejected', 'Offer Received':'badge-offer' };
+  const tbody = document.getElementById('jobs-tbody');
+  if (!jobs.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💼</div><p>No applications match this filter.</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = jobs.map((j, i) => {
+    const realIdx = data.jobs.indexOf(j);
+    const matchColor = j.techMatch >= 70 ? 'var(--success)' : j.techMatch >= 40 ? 'var(--warning)' : 'var(--danger)';
+    return `<tr>
+      <td style="color:var(--text3)">${realIdx+1}</td>
+      <td><div class="tbl-company">${j.company}</div>${j.link ? `<a href="${j.link}" target="_blank" style="font-size:10px;color:var(--primary)">→ Link</a>` : ''}</td>
+      <td><div class="tbl-role">${j.role}</div></td>
+      <td>
+        <div class="skill-bar-wrap" style="min-width:120px">
+          <div class="skill-bar-track"><div class="skill-bar-fill" style="width:${j.techMatch}%"></div></div>
+          <span style="color:${matchColor};font-size:11px;font-weight:700">${j.techMatch}%</span>
+        </div>
+      </td>
+      <td><span class="badge ${statusMap[j.status]||'badge-applied'}">${j.status}</span></td>
+      <td style="color:var(--text3);font-size:12px">${j.date||'-'}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-ghost btn-sm" onclick="openJobModal(${realIdx})">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteJob(${realIdx})">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function updateJobStats() {
+  const j = data.jobs;
+  document.getElementById('j-total').textContent = j.length;
+  document.getElementById('j-interview').textContent = j.filter(x => ['HR Round','Technical Round','System Design Round'].includes(x.status)).length;
+  document.getElementById('j-offers').textContent = j.filter(x => x.status==='Offer Received').length;
+  document.getElementById('j-rejected').textContent = j.filter(x => x.status==='Rejected').length;
+}
+
+// ==================== CRM ====================
+function openCrmModal() { openModal('crm-modal'); }
+function saveCrm() {
+  const name = document.getElementById('crm-name').value.trim();
+  const company = document.getElementById('crm-company').value.trim();
+  if (!name || !company) { showNotif('Name and company required!', 'danger'); return; }
+  data.crm.push({
+    name, company,
+    phone: document.getElementById('crm-phone').value.trim(),
+    email: document.getElementById('crm-email').value.trim(),
+    source: document.getElementById('crm-source').value,
+    followup: document.getElementById('crm-followup').value,
+    notes: document.getElementById('crm-notes').value.trim(),
+    addedAt: Date.now()
+  });
+  save();
+  closeModal('crm-modal');
+  renderCrm();
+  showNotif('✅ Recruiter saved!');
+  ['crm-name','crm-company','crm-phone','crm-email','crm-notes','crm-followup'].forEach(id => document.getElementById(id).value='');
+}
+
+function renderCrm() {
+  const grid = document.getElementById('crm-grid');
+  if (!data.crm.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">👤</div><p>No recruiters added yet.</p></div>';
+    return;
+  }
+  grid.innerHTML = data.crm.map((c, i) => {
+    const followupDue = c.followup && new Date(c.followup) <= new Date();
+    return `<div class="crm-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div class="crm-name">${c.name}</div>
+          <div class="crm-company">🏢 ${c.company}</div>
+        </div>
+        <span class="badge badge-green">${c.source}</span>
+      </div>
+      ${c.notes ? `<div style="font-size:11px;color:var(--text3);margin-bottom:10px">${c.notes}</div>` : ''}
+      ${followupDue ? `<div class="badge badge-red" style="margin-bottom:10px">⏰ Follow-up due!</div>` : c.followup ? `<div style="font-size:11px;color:var(--text3);margin-bottom:10px">📅 Follow-up: ${c.followup}</div>` : ''}
+      <div class="crm-actions">
+        ${c.phone ? `<a class="btn btn-cyan btn-sm" href="tel:${c.phone}">📲 Call</a><a class="btn btn-success btn-sm" href="https://wa.me/${c.phone.replace(/\D/g,'')}">💬 WA</a>` : ''}
+        ${c.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${c.email}">📧 Email</a>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteCrm(${i})">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function deleteCrm(i) {
+  if (!confirm('Delete recruiter?')) return;
+  data.crm.splice(i, 1); save(); renderCrm();
+  showNotif('Deleted!', 'danger');
+}
+
+// ==================== INTERVIEWS ====================
+function openInterviewModal(id) {
+  ['int-company','int-platform','int-notes'].forEach(x => document.getElementById(x).value='');
+  document.getElementById('int-date').value = '';
+  document.getElementById('int-time').value = '';
+  document.getElementById('int-result').value = '';
+  document.getElementById('int-modal-title').textContent = '📅 Schedule Interview';
+  data.editId = null;
+  if (id !== undefined) {
+    const iv = data.interviews[id];
+    document.getElementById('int-company').value = iv.company;
+    document.getElementById('int-round').value = iv.round;
+    document.getElementById('int-date').value = iv.date;
+    document.getElementById('int-time').value = iv.time || '';
+    document.getElementById('int-platform').value = iv.platform || '';
+    document.getElementById('int-result').value = iv.result || '';
+    document.getElementById('int-notes').value = iv.notes || '';
+    document.getElementById('int-modal-title').textContent = '✏️ Edit Interview';
+    data.editId = id;
+  }
+  openModal('interview-modal');
+}
+
+function saveInterview() {
+  const company = document.getElementById('int-company').value.trim();
+  if (!company) { showNotif('Company required!', 'danger'); return; }
+  const iv = {
+    company,
+    round: document.getElementById('int-round').value,
+    date: document.getElementById('int-date').value,
+    time: document.getElementById('int-time').value,
+    platform: document.getElementById('int-platform').value.trim(),
+    result: document.getElementById('int-result').value,
+    notes: document.getElementById('int-notes').value.trim()
+  };
+  if (data.editId !== null) data.interviews[data.editId] = iv;
+  else data.interviews.push(iv);
+  save();
+  closeModal('interview-modal');
+  renderInterviews();
+  renderNextInterview();
+  showNotif('✅ Interview saved!');
+}
+
+function deleteInterview(i) {
+  if (!confirm('Delete interview?')) return;
+  data.interviews.splice(i, 1); save(); renderInterviews();
+  showNotif('Deleted!', 'danger');
+}
+
+function renderInterviews() {
+  const now = new Date();
+  const upcoming = data.interviews.filter(iv => !iv.date || new Date(iv.date + 'T' + (iv.time||'23:59')) >= now);
+  const past = data.interviews.filter(iv => iv.date && new Date(iv.date + 'T' + (iv.time||'23:59')) < now);
+
+  // Check 24h alert
+  const soon = upcoming.find(iv => {
+    if (!iv.date) return false;
+    const d = new Date(iv.date + 'T' + (iv.time||'09:00'));
+    return d - now < 86400000 && d > now;
+  });
+  document.getElementById('upcoming-alert').style.display = soon ? 'block' : 'none';
+
+  const upEl = document.getElementById('interviews-upcoming-list');
+  if (!upcoming.length) {
+    upEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>No upcoming interviews</p></div>';
+  } else {
+    upEl.innerHTML = upcoming.map((iv, i) => renderInterviewCard(iv, data.interviews.indexOf(iv))).join('');
+  }
+
+  const pastEl = document.getElementById('interviews-past-list');
+  if (!past.length) {
+    pastEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No past interviews</p></div>';
+  } else {
+    pastEl.innerHTML = past.map((iv, i) => renderInterviewCard(iv, data.interviews.indexOf(iv), true)).join('');
+  }
+}
+
+function renderInterviewCard(iv, realIdx, isPast=false) {
+  const d = iv.date ? new Date(iv.date) : null;
+  const day = d ? d.getDate() : '--';
+  const mon = d ? d.toLocaleString('default',{month:'short'}) : '--';
+  const countdownMs = d ? new Date(iv.date + 'T' + (iv.time||'09:00')) - new Date() : null;
+  const daysLeft = countdownMs ? Math.ceil(countdownMs / 86400000) : null;
+  const resultBadge = iv.result === 'pass' ? '<span class="badge badge-green">✅ Passed</span>' : iv.result === 'fail' ? '<span class="badge badge-red">❌ Failed</span>' : '<span class="badge badge-yellow">⏳ Pending</span>';
+  return `<div class="interview-card" style="margin-bottom:12px">
+    <div class="interview-date-block">
+      <div class="interview-day">${day}</div>
+      <div class="interview-mon">${mon}</div>
+    </div>
+    <div class="interview-info">
+      <div class="interview-company">${iv.company}</div>
+      <div class="interview-round">🔹 ${iv.round} ${iv.time ? '· ' + iv.time : ''} ${iv.platform ? '· ' + iv.platform : ''}</div>
+      <div class="interview-meta">
+        ${resultBadge}
+        ${!isPast && daysLeft !== null && daysLeft >= 0 ? `<span class="badge badge-yellow">⏱ in ${daysLeft}d</span>` : ''}
+      </div>
+      ${iv.notes ? `<div style="font-size:11px;color:var(--text3);margin-top:6px">${iv.notes}</div>` : ''}
+    </div>
+    <div style="display:flex;gap:4px;flex-shrink:0">
+      <button class="btn btn-ghost btn-sm" onclick="openInterviewModal(${realIdx})">✏️</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteInterview(${realIdx})">🗑️</button>
+    </div>
+  </div>`;
+}
+
+function renderInterviewPerf() {
+  const pass = data.interviews.filter(i => i.result === 'pass').length;
+  const fail = data.interviews.filter(i => i.result === 'fail').length;
+  const total = pass + fail;
+  const rate = total ? Math.round((pass/total)*100) : 0;
+  document.getElementById('p-pass').textContent = pass;
+  document.getElementById('p-fail').textContent = fail;
+  document.getElementById('p-rate').textContent = rate + '%';
+
+  const roundFails = {};
+  data.interviews.filter(i => i.result === 'fail').forEach(i => {
+    roundFails[i.round] = (roundFails[i.round]||0) + 1;
+  });
+  const weakRound = Object.entries(roundFails).sort((a,b)=>b[1]-a[1])[0];
+  const insight = document.getElementById('weak-area-insight');
+  if (weakRound) {
+    const suggestions = {
+      'DSA Round': 'Practice LeetCode Medium problems. Focus on Arrays, Trees, and Graphs.',
+      'Java Core': 'Revise Multithreading, JVM internals, and Java 8+ features.',
+      'Spring Boot': 'Review Spring lifecycle, @Transactional, Spring Security, and REST patterns.',
+      'System Design': 'Practice designing distributed systems. Focus on Kafka, Redis caching, and microservices patterns.',
+      'HR Round': 'Prepare STAR-format behavioral answers and salary negotiation scripts.'
+    };
+    insight.innerHTML = `🧠 <strong>Weak Area Detected:</strong> ${weakRound[0]} (${weakRound[1]} fail${weakRound[1]>1?'s':''})<br><br>💡 ${suggestions[weakRound[0]]||'Review fundamentals for this round type.'}`;
+  } else {
+    insight.textContent = total ? '🎉 No weak areas detected! Keep going.' : 'Complete more interviews to get weak area analysis.';
+  }
+}
+
+function renderNextInterview() {
+  const now = new Date();
+  const upcoming = data.interviews.filter(iv => iv.date && new Date(iv.date + 'T' + (iv.time||'09:00')) > now)
+    .sort((a,b) => new Date(a.date) - new Date(b.date))[0];
+  const el = document.getElementById('next-interview-home');
+  if (!upcoming) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>No upcoming interviews</p></div>';
+    return;
+  }
+  const d = new Date(upcoming.date);
+  const daysLeft = Math.ceil((d - now) / 86400000);
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:16px">
+    <div class="interview-date-block">
+      <div class="interview-day">${d.getDate()}</div>
+      <div class="interview-mon">${d.toLocaleString('default',{month:'short'})}</div>
+    </div>
+    <div>
+      <div style="font-family:var(--sans);font-size:16px;font-weight:700">${upcoming.company}</div>
+      <div style="font-size:12px;color:var(--text2)">${upcoming.round} ${upcoming.time ? '· '+upcoming.time : ''}</div>
+      <div style="margin-top:6px"><span class="badge badge-yellow">⏱ in ${daysLeft} day${daysLeft!==1?'s':''}</span></div>
+    </div>
+  </div>`;
+}
+
+// ==================== PREP TRACKER ====================
+const PREP_DATA = {
+  dsa: {
+    title: 'DSA', icon: '🔢', color: 'var(--primary)',
+    items: ['Arrays & Strings','Linked Lists','Stacks & Queues','Trees & BST','Graphs (BFS/DFS)','Dynamic Programming','Binary Search','Recursion & Backtracking','Heaps & Priority Queue','Hash Maps & Sets']
+  },
+  javaCore: {
+    title: 'Java Core', icon: '☕', color: 'var(--warning)',
+    items: ['Multithreading & Concurrency','JVM Architecture & GC','Java 8+ Features (Streams, Lambda)','Collections Framework','Exception Handling','Design Patterns','Generics','Serialization','Reflection API','Java Memory Model']
+  },
+  springBoot: {
+    title: 'Spring Boot', icon: '🌱', color: 'var(--success)',
+    items: ['Spring IoC & DI','Spring MVC & REST','@Transactional & AOP','Spring Security','Spring Data JPA','Spring Batch','Actuator & Monitoring','Auto-configuration','Testing (MockMvc, Testcontainers)','Spring Cloud Basics']
+  },
+  microservices: {
+    title: 'Microservices', icon: '🔧', color: 'var(--cyan)',
+    items: ['Service Discovery (Eureka)','API Gateway','Circuit Breaker (Resilience4j)','Event-Driven with Kafka','Service Mesh','Distributed Tracing','Saga Pattern','CQRS & Event Sourcing','Inter-service Communication','Docker & Kubernetes']
+  },
+  systemDesign: {
+    title: 'System Design', icon: '🏗️', color: '#C084FC',
+    items: ['Load Balancing','Caching Strategies (Redis)','Database Sharding','CAP Theorem','Message Queues','Rate Limiting','CDN & Content Delivery','Microservices Design','Designing for Scale','Monitoring & Alerting']
+  }
+};
+
+function renderPrep() {
+  const container = document.getElementById('prep-sections');
+  let html = '';
+  Object.entries(PREP_DATA).forEach(([key, cat]) => {
+    if (!data.prep[key]) data.prep[key] = [];
+    const done = data.prep[key].filter(Boolean).length;
+    const total = cat.items.length;
+    const pct = Math.round((done/total)*100);
+    html += `<div class="card prep-category" style="margin-bottom:16px">
+      <div class="prep-cat-header">
+        <div class="prep-cat-title">${cat.icon} ${cat.title}</div>
+        <div class="prep-cat-pct">${done}/${total} · ${pct}%</div>
+      </div>
+      <div class="progress-bar" style="margin-bottom:14px"><div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg,${cat.color},${cat.color}88)"></div></div>
+      <div class="checklist">
+        ${cat.items.map((item, i) => {
+          const checked = data.prep[key][i];
+          return `<div class="check-item ${checked?'done':''}" onclick="togglePrep('${key}',${i})">
+            <div class="check-box">${checked?'✓':''}</div>
+            <div class="check-text">${item}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function togglePrep(key, i) {
+  if (!data.prep[key]) data.prep[key] = [];
+  data.prep[key][i] = !data.prep[key][i];
+  save(); renderPrep();
+}
+
+// ==================== STREAK ====================
+function renderStreak() {
+  const grid = document.getElementById('streak-grid');
+  const today = new Date().toISOString().split('T')[0];
+  const streak = calcStreak();
+  document.getElementById('streak-count').textContent = streak;
+
+  // Show last 30 days
+  let html = '';
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    const done = data.streak.includes(ds);
+    const isToday = ds === today;
+    const dayNum = d.getDate();
+    html += `<div class="streak-day ${done?'done':''} ${isToday?'today':''}" title="${ds}">${dayNum}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function markStreakToday() {
+  const today = new Date().toISOString().split('T')[0];
+  if (!data.streak.includes(today)) {
+    data.streak.push(today);
+    save(); renderStreak();
+    document.getElementById('stat-streak').textContent = calcStreak();
+    showNotif('🔥 Streak updated!');
+  } else {
+    showNotif('Already marked today!');
+  }
+}
+
+function calcStreak() {
+  let streak = 0;
+  let d = new Date();
+  while (true) {
+    const ds = d.toISOString().split('T')[0];
+    if (data.streak.includes(ds)) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+// ==================== SYSTEM DESIGN ====================
+const SD_TOPICS = [
+  { name: 'API Gateway', desc: 'Rate limiting, routing, auth at edge', tag: 'core' },
+  { name: 'Circuit Breaker', desc: 'Resilience4j, Hystrix patterns', tag: 'resilience' },
+  { name: 'Event-Driven Architecture', desc: 'Kafka, async messaging, pub-sub', tag: 'kafka' },
+  { name: 'Caching with Redis', desc: 'Cache-aside, write-through, TTL strategies', tag: 'redis' },
+  { name: 'Load Balancing', desc: 'Round robin, least connections, consistent hashing', tag: 'infra' },
+  { name: 'Database Sharding', desc: 'Horizontal partitioning, shard keys', tag: 'db' },
+  { name: 'Message Queues', desc: 'Kafka topics, partitions, consumer groups', tag: 'kafka' },
+  { name: 'Service Discovery', desc: 'Eureka, Consul, DNS-based discovery', tag: 'microservices' },
+  { name: 'Saga Pattern', desc: 'Choreography vs orchestration in distributed txns', tag: 'patterns' },
+  { name: 'CQRS', desc: 'Command Query Responsibility Segregation', tag: 'patterns' },
+  { name: 'Distributed Tracing', desc: 'Zipkin, Jaeger, correlation IDs', tag: 'observability' },
+  { name: 'Rate Limiting', desc: 'Token bucket, sliding window algorithms', tag: 'infra' },
+];
+
+const SD_QUESTIONS = [
+  { q: 'Design a Banking Payment System', hints: 'Focus on: ACID transactions, idempotency, event sourcing, Kafka for async processing, Redis for duplicate detection' },
+  { q: 'Design a Notification System', hints: 'Multi-channel (email/SMS/push), Kafka topics per channel, retry logic, priority queues' },
+  { q: 'Design an API Rate Limiter', hints: 'Token bucket vs sliding window, Redis for distributed state, per-user and per-IP limits' },
+  { q: 'Design URL Shortener', hints: 'Base62 encoding, Redis cache for hot URLs, CDN, analytics via Kafka events' },
+  { q: 'Design a Distributed Cache', hints: 'Consistent hashing, replication, eviction policies, Redis Cluster architecture' },
+  { q: 'Design Investment Portfolio System', hints: 'Real-time pricing with Kafka, CQRS for reads, event sourcing, circuit breakers for external APIs' },
+  { q: 'Design a Job/Task Scheduler', hints: 'Distributed locks (Redis), retry policies, dead letter queues, monitoring with Actuator' },
+  { q: 'Design WhatsApp/Messaging System', hints: 'WebSockets, message persistence, delivery receipts, offline message queue with Kafka' },
+];
+
+const SD_PATTERNS = [
+  { name: 'Strangler Fig', desc: 'Incrementally replace monolith with microservices' },
+  { name: 'Anti-Corruption Layer', desc: 'Adapter between new and legacy systems' },
+  { name: 'Bulkhead', desc: 'Isolate failures to prevent cascading' },
+  { name: 'Retry with Exponential Backoff', desc: 'Resilient service-to-service calls' },
+  { name: 'Outbox Pattern', desc: 'Reliable event publishing with DB transactions' },
+  { name: 'Two-Phase Commit', desc: 'Distributed transaction coordination' },
+  { name: 'Event Sourcing', desc: 'Store state as sequence of events' },
+  { name: 'CQRS', desc: 'Separate read and write models for scale' },
+];
+
+function renderSysDesign() {
+  if (!data.sd) data.sd = {};
+
+  // Topics
+  document.getElementById('sd-topics-list').innerHTML = SD_TOPICS.map((t, i) => {
+    const status = data.sd[i] || 'not_started';
+    const statusLabel = { not_started: '⬜ Not Started', practicing: '🔄 Practicing', confident: '✅ Confident' };
+    return `<div class="topic-card" style="margin-bottom:8px">
+      <div>
+        <div class="topic-name">${t.name} <span class="badge badge-applied" style="font-size:9px">${t.tag}</span></div>
+        <div class="topic-desc">${t.desc}</div>
+      </div>
+      <select class="topic-status-sel" onchange="setSdStatus(${i}, this.value)">
+        <option value="not_started" ${status==='not_started'?'selected':''}>⬜ Not Started</option>
+        <option value="practicing" ${status==='practicing'?'selected':''}>🔄 Practicing</option>
+        <option value="confident" ${status==='confident'?'selected':''}>✅ Confident</option>
+      </select>
+    </div>`;
+  }).join('');
+
+  const conf = Object.values(data.sd).filter(v=>v==='confident').length;
+  const total = SD_TOPICS.length;
+  const pct = Math.round((conf/total)*100);
+
+  // Questions
+  document.getElementById('sd-questions-list').innerHTML = SD_QUESTIONS.map((q, i) => `
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQa(this.parentElement)">
+        <span>${q.q}</span><span class="qa-arrow">▼</span>
+      </div>
+      <div class="qa-a">💡 <strong>Key Considerations:</strong><br>${q.hints}</div>
+    </div>
+  `).join('');
+
+  // Patterns
+  document.getElementById('sd-patterns-list').innerHTML = `
+    <div style="margin-bottom:12px">
+      <div class="insight-box">Master these patterns — they come up in every System Design interview for ${pct}% mastery so far.</div>
+    </div>
+    <div class="grid grid-2">
+      ${SD_PATTERNS.map(p => `<div class="card">
+        <div style="font-family:var(--sans);font-size:14px;font-weight:700;margin-bottom:4px">${p.name}</div>
+        <div style="font-size:12px;color:var(--text2)">${p.desc}</div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function setSdStatus(i, val) {
+  data.sd[i] = val; save();
+}
+
+// ==================== ANALYTICS ====================
+function renderAnalytics() {
+  const j = data.jobs;
+  const interviews = j.filter(x => ['HR Round','Technical Round','System Design Round'].includes(x.status)).length;
+  const offers = j.filter(x => x.status==='Offer Received').length;
+  const rejected = j.filter(x => x.status==='Rejected').length;
+  const rejRate = j.length ? Math.round((rejected/j.length)*100) : 0;
+
+  document.getElementById('an-apps').textContent = j.length;
+  document.getElementById('an-ints').textContent = interviews;
+  document.getElementById('an-offers').textContent = offers;
+  document.getElementById('an-rej-rate').textContent = rejRate + '%';
+
+  // Status chart
+  const statuses = ['Applied','HR Round','Technical Round','System Design Round','Rejected','Offer Received'];
+  const statusColors = ['#4F46E5','#F59E0B','#06B6D4','#C084FC','#EF4444','#22C55E'];
+  const counts = statuses.map(s => j.filter(x => x.status===s).length);
+  const max = Math.max(...counts, 1);
+  document.getElementById('status-chart-wrap').innerHTML = `
+    <div class="mini-chart" style="height:120px">
+      ${statuses.map((s,i) => `<div class="bar-item" data-val="${counts[i]}" style="height:${(counts[i]/max)*100}%;background:linear-gradient(180deg,${statusColors[i]},${statusColors[i]}44)"></div>`).join('')}
+    </div>
+    <div class="chart-labels">${statuses.map(s=>`<div class="chart-label">${s.split(' ')[0]}</div>`).join('')}</div>`;
+
+  // Companies
+  const topCos = j.reduce((acc, x) => { acc[x.company]=(acc[x.company]||0)+1; return acc; },{});
+  const sorted = Object.entries(topCos).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if (sorted.length) {
+    const maxC = sorted[0][1];
+    document.getElementById('companies-chart-wrap').innerHTML = `
+      <div class="mini-chart" style="height:120px">
+        ${sorted.map(([co,cnt])=>`<div class="bar-item" data-val="${co}: ${cnt}" style="height:${(cnt/maxC)*100}%"></div>`).join('')}
+      </div>
+      <div class="chart-labels">${sorted.map(([co])=>`<div class="chart-label">${co.slice(0,6)}</div>`).join('')}</div>`;
+  } else {
+    document.getElementById('companies-chart-wrap').innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><p>No data yet</p></div>';
+  }
+
+  // Skill match distribution
+  const avgMatch = j.length ? Math.round(j.reduce((a,x)=>a+(x.techMatch||0),0)/j.length) : 0;
+  document.getElementById('skill-match-chart').innerHTML = `
+    <div style="margin-bottom:12px">
+      <div class="progress-label-row"><span>Average Tech Match Score</span><span style="color:var(--cyan)">${avgMatch}%</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${avgMatch}%"></div></div>
+    </div>
+    ${SKILLS.slice(0,8).map(sk => {
+      const cnt = j.filter(x => (x.company+x.role+(x.notes||'')).toLowerCase().includes(sk)).length;
+      const pct = j.length ? Math.round((cnt/j.length)*100) : 0;
+      return `<div style="margin-bottom:8px">
+        <div class="skill-bar-wrap">
+          <span style="font-size:11px;color:var(--text2);min-width:100px">${sk}</span>
+          <div class="skill-bar-track"><div class="skill-bar-fill" style="width:${pct}%"></div></div>
+          <span style="font-size:11px;color:var(--text3)">${pct}%</span>
+        </div>
+      </div>`;
+    }).join('')}`;
+}
+
+// ==================== DAILY ACTION ====================
+function renderDaily() {
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'short' });
+
+  const days = Math.floor((LAST_DAY - new Date()) / 86400000);
+  const appsNeeded = Math.max(1, Math.ceil((60 - data.jobs.length) / Math.max(1, days)));
+  const nextInterview = data.interviews.filter(iv => iv.date && new Date(iv.date) >= new Date()).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+
+  const actions = [
+    { icon: '📋', title: `Apply to ${appsNeeded} companies today`, desc: `${data.jobs.length}/60 done. Need ${appsNeeded}/day pace.`, cta: 'Add Job →', onClick: "document.querySelector('[data-section=\"s-jobs\"]').click()" },
+    { icon: '🔢', title: 'Solve 2 DSA problems', desc: 'LeetCode Medium — Arrays, Trees, or Graphs', cta: 'Open LeetCode', onClick: "window.open('https://leetcode.com','_blank')" },
+    { icon: '☕', title: 'Revise Java Core topic', desc: 'Multithreading, Streams, or JVM today', cta: 'Go to Prep →', onClick: "document.querySelector('[data-section=\"s-prep\"]').click()" },
+    { icon: '🏗️', title: 'Practice 1 System Design', desc: nextInterview ? `Interview at ${nextInterview.company} coming up!` : 'Design a banking system or notification service', cta: 'Go to SD →', onClick: "document.querySelector('[data-section=\"s-sysdesign\"]').click()" },
+    { icon: '📞', title: 'Follow up with 3 HRs', desc: `You have ${data.crm.filter(c=>c.followup && new Date(c.followup)<=new Date()).length} follow-up(s) due today`, cta: 'Open CRM →', onClick: "document.querySelector('[data-section=\"s-crm\"]').click()" },
+    { icon: '🔥', title: 'Mark streak for today', desc: 'Consistency is the key to cracking interviews', cta: 'Mark Done', onClick: 'markStreakToday()' },
+  ];
+
+  document.getElementById('daily-actions-list').innerHTML = actions.map(a => `
+    <div class="action-item">
+      <div class="action-icon">${a.icon}</div>
+      <div class="action-text">
+        <div class="action-title">${a.title}</div>
+        <div class="action-desc">${a.desc}</div>
+      </div>
+      <div class="action-cta" onclick="${a.onClick}">${a.cta}</div>
+    </div>
+  `).join('');
+}
+
+function renderGoalTracker() {
+  const now = new Date();
+  const start = RESIGN_DATE;
+  const elapsed = Math.max(0, Math.floor((now - start) / 86400000));
+  const goal = 60;
+  const pct = Math.min(100, Math.round((elapsed/goal)*100));
+  document.getElementById('goal-pct').textContent = pct + '%';
+  document.getElementById('goal-fill').style.width = pct + '%';
+  document.getElementById('goal-sub').textContent = `Day ${elapsed} of ${goal} — ${goal-elapsed} days left to get offer`;
+
+  const offers = data.jobs.filter(j => j.status==='Offer Received').length;
+  let html = '';
+  if (offers > 0) {
+    html = `<div class="insight-box" style="border-left-color:var(--success)">🎉 <strong>Offer received!</strong> Goal achieved! Now negotiate for best package.</div>`;
+  } else if (elapsed > 50) {
+    html = `<div class="insight-box" style="border-left-color:var(--danger)">⚠️ <strong>Urgent!</strong> ${goal-elapsed} days left. Increase daily applications and follow-ups.</div>`;
+  } else {
+    html = `<div class="insight-box">📊 ${data.jobs.length} apps sent. Keep applying to ${Math.max(1,Math.ceil((60-data.jobs.length)/Math.max(1,goal-elapsed)))}/day to stay on pace.</div>`;
+  }
+  document.getElementById('goal-insights').innerHTML = html;
+}
+
+// ==================== Q&A ====================
+const QA_DATA = {
+  java: [
+    { q: 'Explain @Transactional in Spring', a: 'Marks a method to run within a database transaction. Spring creates a proxy that handles begin/commit/rollback. Key attributes: propagation (REQUIRED, REQUIRES_NEW), isolation level, rollbackFor. Common pitfall: self-invocation bypasses the proxy.' },
+    { q: 'Monolith vs Microservices', a: 'Monolith: single deployable unit, simpler but hard to scale. Microservices: independent services communicating via APIs/events. Benefits: independent scaling, fault isolation, tech diversity. Challenges: distributed systems complexity, eventual consistency, service discovery.' },
+    { q: 'How does Kafka work?', a: 'Kafka is a distributed commit log. Producers publish to Topics → Topics split into Partitions (parallelism) → Consumer Groups read from partitions. Key concepts: offset management, replication factor, leader election. Guarantees ordering within a partition.' },
+    { q: 'Explain Java memory model & GC', a: 'Heap divided into Young (Eden, S0, S1) and Old Gen. Minor GC cleans Young Gen frequently. Major GC cleans Old Gen. G1GC uses regions for predictable pause times. Tuning: -Xms, -Xmx, -XX:+UseG1GC.' },
+    { q: 'Thread-safe collections in Java?', a: 'ConcurrentHashMap (segment locks), CopyOnWriteArrayList (snapshot on write), BlockingQueue implementations. Avoid synchronized HashMap — too coarse. Use AtomicInteger/Long for counters. Use volatile for visibility, synchronized for atomicity.' },
+    { q: 'What is Spring Boot auto-configuration?', a: 'Conditional bean registration via @ConditionalOnClass, @ConditionalOnMissingBean. spring.factories lists auto-config classes. Spring Boot scans classpath and auto-wires beans. Override with application.properties or @Bean definitions.' },
+  ],
+  sd: [
+    { q: 'Design a banking payment system', a: 'Key concerns: ACID transactions, idempotency (unique txn IDs), Kafka for async processing, event sourcing for audit trail, Redis for distributed locks and deduplication, circuit breakers for external APIs, CQRS for read/write separation.' },
+    { q: 'Design a notification service', a: 'Kafka topics per channel (email/SMS/push). Notification service consumes events, templates in DB. Retry with dead-letter queue. Rate limiting per user. Delivery receipts via callbacks. Priority queue for critical alerts.' },
+    { q: 'How to achieve high availability?', a: 'Replication (active-passive, active-active), load balancing, circuit breakers, health checks, graceful degradation, bulkhead pattern, multi-AZ deployment, blue-green deploys, auto-scaling policies.' },
+    { q: 'Cache invalidation strategies', a: 'Cache-aside (lazy loading), write-through (sync to DB), write-behind (async). TTL-based expiry. Event-driven invalidation via Kafka. Cache stampede prevention with probabilistic early expiry.' },
+  ],
+  hr: [
+    { q: 'Why are you leaving your current company?', a: '"I\'ve grown significantly at C-Edge and enjoyed the banking domain work. I\'m now looking for a product-focused environment where I can work on higher-scale systems and have more ownership. The fintech space particularly excites me given my experience building microservices for banking."' },
+    { q: 'Where do you see yourself in 3 years?', a: '"I want to be a senior backend engineer, possibly leading a team working on distributed systems at scale. I\'m passionate about system design and want to work on systems handling millions of transactions — exactly what companies like yours do."' },
+    { q: 'What is your notice period?', a: '"90 days from resignation date. However, I\'m also exploring if an early release is possible. I can start contributing from day one by working on design documents and code reviews in parallel."' },
+    { q: 'What are your salary expectations?', a: '"Based on my 3+ years of experience in backend development with Java, Spring Boot, Kafka, and Kubernetes in a banking domain, along with current market standards for this profile, I\'m targeting ₹8-10 LPA. I\'m open to discussion based on the complete package."' },
+  ],
+  salary: [
+    { q: 'How to negotiate salary effectively?', a: '1. Never reveal current CTC first. 2. Anchor high: state target range. 3. Use competing offers as leverage. 4. Focus on total comp (bonus, ESOPs, WFH). 5. Counter any offer — always negotiate. 6. Get it in writing before quitting.' },
+    { q: 'What if they lowball the offer?', a: 'Stay calm. Thank them. Ask for time. Come back with: "Based on market data for Java backend engineers with Kafka/Kubernetes experience, the range is ₹8-12 LPA. Can we bridge this gap?" Always counter with data, not emotion.' },
+    { q: 'Is 104% hike realistic for 3YoE?', a: 'Absolutely. 2.94 LPA at a service company for 3YoE with Java + Kafka + K8s + banking domain is significantly below market. Product companies (Razorpay, PhonePe, CRED) regularly pay ₹8-14 LPA for this profile. Your domain expertise is a differentiator.' },
+  ]
+};
+
+function renderQA(tab) {
+  const qa = QA_DATA[tab] || [];
+  document.getElementById('qa-container').innerHTML = qa.map(q => `
+    <div class="qa-item">
+      <div class="qa-q" onclick="toggleQa(this.parentElement)">
+        <span>${q.q}</span><span class="qa-arrow">▼</span>
+      </div>
+      <div class="qa-a">${q.a}</div>
+    </div>
+  `).join('');
+}
+
+function toggleQa(el) {
+  el.classList.toggle('open');
+}
+
+// ==================== MODALS ====================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ==================== THEME ====================
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+  localStorage.setItem('theme', isDark ? 'light' : 'dark');
+});
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme) {
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.getElementById('themeToggle').textContent = savedTheme === 'light' ? '☀️' : '🌙';
+}
+
+// ==================== EXPORT / IMPORT ====================
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `devswitch-${new Date().toISOString().split('T')[0]}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showNotif('📤 Data exported!');
+});
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      data = { ...data, ...imported };
+      save();
+      refreshSection('s-home');
+      renderStats();
+      showNotif('📥 Data imported!');
+    } catch {
+      showNotif('Invalid JSON file!', 'danger');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ==================== NOTIFICATION ====================
+function showNotif(msg, type='success') {
+  const n = document.getElementById('notification');
+  n.textContent = msg;
+  n.className = 'show notif-' + type;
+  clearTimeout(n._timer);
+  n._timer = setTimeout(() => n.classList.remove('show'), 3000);
+}
+
+// ==================== CONFETTI ====================
+function triggerConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const pieces = Array.from({length: 120}, () => ({
+    x: Math.random() * canvas.width, y: -10,
+    r: Math.random()*8+4, d: Math.random()*20+5,
+    color: ['#4F46E5','#22C55E','#F59E0B','#06B6D4','#EF4444'][Math.floor(Math.random()*5)],
+    tilt: Math.random()*15-7, tiltAngle: 0, tiltSpeed: Math.random()*0.1+0.05
+  }));
+  let frame = 0;
+  const animate = () => {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      p.tiltAngle += p.tiltSpeed;
+      p.y += Math.cos(frame/40+p.d) + 2;
+      p.x += Math.sin(frame/30) * 0.5;
+      p.tilt = Math.sin(p.tiltAngle) * 15;
+      ctx.beginPath();
+      ctx.lineWidth = p.r/2;
+      ctx.strokeStyle = p.color;
+      ctx.moveTo(p.x+p.tilt+p.r/4, p.y);
+      ctx.lineTo(p.x+p.tilt, p.y+p.tilt+p.r/4);
+      ctx.stroke();
+    });
+    frame++;
+    if (frame < 200) requestAnimationFrame(animate);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  };
+  animate();
+  showNotif('🎉 Congratulations on the OFFER!');
+}
+
+// ==================== INIT ====================
+load();
+updateCountdown();
+renderStats();
+renderInsights();
+renderNextInterview();
+renderStreak();
+renderSysDesign();
+renderQA('java');
+
+// Seed prep arrays if empty
+Object.keys(PREP_DATA).forEach(key => {
+  if (!data.prep[key] || data.prep[key].length === 0) {
+    data.prep[key] = new Array(PREP_DATA[key].items.length).fill(false);
+  }
+});
+</script>
+</body>
+</html>
